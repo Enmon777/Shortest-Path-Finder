@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shortest Path Finder</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            text-align: center;
+        }
+        #networkCanvas {
+            border: 1px solid #ccc;
+            margin: 20px auto;
+            display: block;
+        }
+        #output {
+            margin-top: 20px;
+        }
+        .input-container {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Shortest Path Finder</h1>
+    <p> This program is made using Javascript, CSS & HTML and it follows Dijkstra's algorithm. All rights of modifications are preserved to <b>Enmon Khan</b> </p> <br>
+    <p>Input a network or use the hardcoded example of 15 Nodes and 28 connections below. For giving input follow the method like example - <b>Node1, Node2, Weight </b></p>
+    <div class="input-container">
+        <textarea id="networkInput" rows="5" cols="50">
+A B 4
+B C 3
+C D 4
+D E 5
+E F 2
+F G 9
+G H 1
+H I 6
+I J 12
+J K 2
+K L 2
+L M 3
+M N 11
+N O 7
+O P 6
+P A 23
+A I 9
+E M 2
+O G 33
+K C 1
+L D 4
+N F 14
+J B 11
+P H 21
+D N 13
+H B 22
+P J 1
+L F 1
+
+
+        </textarea>
+    </div>
+    <div class="input-container">
+        <label>Source Node: <input type="text" id="sourceNode" value="A"></label>
+        <label>Destination Node: <input type="text" id="destinationNode" value="E"></label>
+    </div>
+    <button onclick="findShortestPath()">Find Shortest Path</button>
+    <canvas id="networkCanvas" width="800" height="400"></canvas>
+    <div id="output"></div>
+
+    <script>
+        // Parse input and build graph
+        function parseInput(input) {
+            const edges = input.trim().split('\n');
+            const graph = {};
+            edges.forEach(edge => {
+                const [u, v, weight] = edge.split(' ');
+                if (!graph[u]) graph[u] = [];
+                if (!graph[v]) graph[v] = [];
+                graph[u].push({ node: v, weight: parseFloat(weight) });
+                graph[v].push({ node: u, weight: parseFloat(weight) }); // Undirected graph
+            });
+            return graph;
+        }
+
+        // Dijkstra's Algorithm
+        function dijkstra(graph, start, end) {
+            const distances = {};
+            const previous = {};
+            const queue = [];
+
+            for (let node in graph) {
+                distances[node] = Infinity;
+                previous[node] = null;
+                queue.push(node);
+            }
+            distances[start] = 0;
+
+            while (queue.length > 0) {
+                queue.sort((a, b) => distances[a] - distances[b]);
+                const currentNode = queue.shift();
+
+                if (currentNode === end) break;
+
+                graph[currentNode].forEach(neighbor => {
+                    const distance = distances[currentNode] + neighbor.weight;
+                    if (distance < distances[neighbor.node]) {
+                        distances[neighbor.node] = distance;
+                        previous[neighbor.node] = currentNode;
+                    }
+                });
+            }
+
+            const path = [];
+            let current = end;
+            while (current) {
+                path.unshift(current);
+                current = previous[current];
+            }
+
+            return { path, distance: distances[end] };
+        }
+
+        // Render the network
+        function drawNetwork(graph, canvas) {
+            const ctx = canvas.getContext('2d');
+            const positions = {};
+            const nodes = Object.keys(graph);
+            const radius = 150;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // Calculate positions for nodes
+            nodes.forEach((node, index) => {
+                const angle = (2 * Math.PI / nodes.length) * index;
+                positions[node] = {
+                    x: centerX + radius * Math.cos(angle),
+                    y: centerY + radius * Math.sin(angle)
+                };
+            });
+
+            // Draw edges
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "#ccc";
+            ctx.lineWidth = 1;
+            for (let node in graph) {
+                graph[node].forEach(edge => {
+                    const { x: x1, y: y1 } = positions[node];
+                    const { x: x2, y: y2 } = positions[edge.node];
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                });
+            }
+
+            // Draw nodes
+            ctx.fillStyle = "#000";
+            nodes.forEach(node => {
+                const { x, y } = positions[node];
+                ctx.beginPath();
+                ctx.arc(x, y, 10, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.fillText(node, x - 5, y - 15);
+            });
+        }
+
+        // Main function
+        function findShortestPath() {
+            const input = document.getElementById('networkInput').value;
+            const source = document.getElementById('sourceNode').value;
+            const destination = document.getElementById('destinationNode').value;
+            const graph = parseInput(input);
+
+            const result = dijkstra(graph, source, destination);
+
+            const canvas = document.getElementById('networkCanvas');
+            drawNetwork(graph, canvas);
+
+            const output = document.getElementById('output');
+            if (result.distance === Infinity) {
+                output.innerHTML = `<p>No path found from ${source} to ${destination}.</p>`;
+            } else {
+                output.innerHTML = `<p>Shortest Path: ${result.path.join(' → ')}</p>
+                                    <p>Distance: ${result.distance}</p>`;
+            }
+        }
+
+        // Initial rendering
+        drawNetwork(parseInput(document.getElementById('networkInput').value), document.getElementById('networkCanvas'));
+    </script>
+</body>
+</html>
